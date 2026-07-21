@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember & Smoke — BBQ Ordering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+
+<!-- Firebase (compat SDK, easiest for plain JS) -->
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+</head>
+<body>
+
+<!-- ================= AUTH SCREEN ================= -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="flame-badge">🔥</div>
+      <div class="brand-text">
+        <div class="l1">EMBER</div>
+        <div class="l2">&amp; SMOKE</div>
+      </div>
+    </div>
+    <div class="auth-title" id="authTitle">Welcome back</div>
+    <div class="auth-sub" id="authSub">Log in to continue ordering</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Log In</button>
+      <button class="auth-tab" data-tab="signup">Sign Up</button>
+    </div>
+
+    <div class="auth-error" id="authError"></div>
+
+    <form id="authForm">
+      <div class="auth-field" id="nameField" style="display:none;">
+        <label>Full name</label>
+        <input type="text" id="nameInput" placeholder="Ayesha Khan" autocomplete="name">
+      </div>
+      <div class="auth-field">
+        <label>Email</label>
+        <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password" required minlength="6">
+      </div>
+      <button type="submit" class="auth-submit" id="authSubmitBtn">Log In</button>
+    </form>
+
+    <div class="auth-divider">or</div>
+    <button class="google-btn" id="googleBtn">
+      <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5h-1.9V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6 29 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 5.9 4.3C13.8 15.6 18.5 12 24 12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6 29 4 24 4c-7.4 0-13.7 4.2-16.9 10.3z"/><path fill="#4CAF50" d="M24 44c5 0 9.5-1.9 12.9-5.1l-6-5c-1.9 1.4-4.4 2.2-6.9 2.2-5.3 0-9.7-3.4-11.3-8.1l-6 4.6C9.9 39.6 16.4 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5h-1.9V20.4H24v7.2h11.3c-.8 2.3-2.2 4.2-4.1 5.5l6 5C39.9 35.8 44 30.4 44 24c0-1.2-.1-2.4-.4-3.5z"/></svg>
+      Continue with Google
+    </button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<!-- ================= APP ================= -->
+<div class="app hidden" id="appRoot">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-row">
+      <div class="flame-badge">🔥</div>
+      <div class="brand-text">
+        <div class="l1">EMBER</div>
+        <div class="l2">&amp; SMOKE</div>
+      </div>
+    </div>
+    <button class="nav-item active" data-view="home"><span class="ic">🏠</span> Home</button>
+    <button class="nav-item" data-view="menu"><span class="ic">🍖</span> Menu</button>
+    <button class="nav-item" data-view="saved"><span class="ic">🔖</span> Saved</button>
+    <button class="nav-item" data-view="profile"><span class="ic">👤</span> Profile</button>
+
+    <div class="promo-box">
+      <div class="t">🚚 Free delivery</div>
+      On orders above $30. Estimated 25–40 min.
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="location-chip">
+        <span><span class="pin">📍</span> Delivering to</span>
+        <b>Downtown, Block 5 ›</b>
+      </div>
+      <div class="search-wrap">
+        <span>🔎</span>
+        <input id="searchInput" type="text" placeholder="Search ribs, wings, brisket...">
+      </div>
+      <button class="icon-btn" id="bellBtn">🔔<span class="badge-dot"></span></button>
+      <button class="icon-btn cart-toggle-mobile" id="cartToggle">
+        🛒<span class="cart-count" id="cartCountMobile">0</span>
+      </button>
+    </div>
+
+    <!-- HOME VIEW -->
+    <div id="view-home">
+      <div class="hero">
+        <div class="hero-content">
+          <span class="hero-tag">🔥 LIMITED TIME — 20% OFF</span>
+          <h1>Weekend Feast<br>Special</h1>
+          <p>On all combo platters · Valid today only · Free delivery included</p>
+          <button class="btn-order" id="orderNowBtn">Order Now</button>
+        </div>
+      </div>
+
+      <div class="section-head"><h2>Browse Menu</h2></div>
+      <div class="cats" id="catsHome"></div>
+      <div class="grid" id="gridHome"></div>
+    </div>
+
+    <!-- MENU VIEW -->
+    <div id="view-menu" style="display:none;">
+      <div class="section-head"><h2>Full Menu</h2></div>
+      <div class="cats" id="catsMenu"></div>
+      <div class="grid" id="gridMenu"></div>
+    </div>
+
+    <!-- SAVED VIEW -->
+    <div id="view-saved" style="display:none;">
+      <div class="section-head"><h2>Saved Items</h2></div>
+      <div class="grid" id="gridSaved"></div>
+    </div>
+
+    <!-- PROFILE VIEW -->
+    <div id="view-profile" style="display:none;">
+      <div class="section-head"><h2>Profile</h2></div>
+      <div class="profile-card">
+        <div class="avatar" id="profileAvatar">A</div>
+        <h3 id="profileName">—</h3>
+        <p style="color:var(--text-mute);font-size:13px;margin-top:4px;" id="profileEmail">—</p>
+        <div class="profile-stats">
+          <div>12<span>Orders</span></div>
+          <div id="savedCountStat">0<span>Saved</span></div>
+          <div>4.9<span>Rating</span></div>
+        </div>
+        <button class="logout-btn" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- CART PANEL -->
+  <aside class="cart-panel" id="cartPanel">
+    <div class="cart-head">
+      <span style="font-size:18px;">🛒</span>
+      <h2>Your Order</h2>
+      <button class="close-cart" id="closeCart">✕</button>
+    </div>
+    <div id="cartBody" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <!-- injected -->
+    </div>
+  </aside>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script src="auth.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
